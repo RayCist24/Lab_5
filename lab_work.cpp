@@ -18,15 +18,15 @@ const char LabWork::kTask6SourceFile[] = "task6_source.txt";
 const char LabWork::kTask6ResultFile[] = "task6_result.txt";
 
 namespace {
-    constexpr int kTask1Count = 20;
-    constexpr int kTask1Min = -100;
-    constexpr int kTask1Max = 100;
+    constexpr int kTask1Count = 10;
+    constexpr int kTask1Min = -10;
+    constexpr int kTask1Max = 10;
 
     constexpr int kTask2Count = 15;
-    constexpr int kTask2Min = -100;
-    constexpr int kTask2Max = 100;
+    constexpr int kTask2Min = -10;
+    constexpr int kTask2Max = 10;
 
-    constexpr int kTask4Count = 20;
+    constexpr int kTask4Count = 10;
     constexpr int kTask4Min = -10;
     constexpr int kTask4Max = 10;
 
@@ -41,7 +41,7 @@ namespace {
     constexpr int kTask6MinLength = 5;
     constexpr int kTask6MaxLength = 40;
     constexpr int kTask6MinM = 1;
-    constexpr int kTask6MaxM = 200;
+    constexpr int kTask6MaxM = 50;
 }
 
 void LabWork::Run() {
@@ -121,8 +121,9 @@ bool LabWork::FillBinaryFileWithInts(const std::string& file_name,
     std::random_device rd;
     std::mt19937 gen(rd());
     std::uniform_int_distribution<int> dist(min_value, max_value);
+    int value = 0;
     for (int i = 0; i < count; ++i) {
-        int value = dist(gen);
+        value = dist(gen);
         out.write(reinterpret_cast<const char*>(&value), sizeof(value));
     }
     return static_cast<bool>(out);
@@ -161,8 +162,10 @@ bool LabWork::FillTextFileWithInts(const std::string& file_name,
     std::random_device rd;
     std::mt19937 gen(rd());
     std::uniform_int_distribution<int> dist(min_value, max_value);
+    int value = 0;
     for (int i = 0; i < count; ++i) {
-        out << dist(gen) << "\n";
+        value = dist(gen);
+        out << value << "\n";
     }
     return static_cast<bool>(out);
 }
@@ -196,14 +199,17 @@ bool LabWork::FillTextFileWithIntsMultiPerLine(const std::string& file_name,
         kTask5MaxPerLine);
 
     int written = 0;
+    int per_line = 0;
+    int value = 0;
     while (written < count) {
-        int per_line = per_line_dist(gen);
+        per_line = per_line_dist(gen);
         if (per_line > count - written) {
             per_line = count - written;
         }
         for (int i = 0; i < per_line; ++i) {
             if (i > 0) out << " ";
-            out << value_dist(gen);
+            value = value_dist(gen);
+            out << value;
         }
         out << "\n";
         written += per_line;
@@ -225,127 +231,15 @@ bool LabWork::FillTextFileWithRandomLines(const std::string& file_name,
     std::uniform_int_distribution<int> length_dist(min_length, max_length);
     std::uniform_int_distribution<int> char_dist('a', 'z');
 
+    int length = 0;
     for (int i = 0; i < lines_count; ++i) {
-        int length = length_dist(gen);
+        length = length_dist(gen);
         for (int k = 0; k < length; ++k) {
             out << static_cast<char>(char_dist(gen));
         }
         out << "\n";
     }
     return static_cast<bool>(out);
-}
-
-void LabWork::Task1() {
-    std::cout << "\n--- Задание 1 ---\n";
-    if (!FillBinaryFileWithInts(kTask1File, kTask1Count, kTask1Min, kTask1Max)) {
-        return;
-    }
-    PrintBinaryFileOfInts(kTask1File);
-
-    std::ifstream in(kTask1File, std::ios::binary);
-    if (!in) {
-        std::cout << "Ошибка: не удалось открыть файл: " << kTask1File << "\n";
-        return;
-    }
-
-    long long product = 1;
-    bool found = false;
-    int value = 0;
-    while (in.read(reinterpret_cast<char*>(&value), sizeof(value))) {
-        if (value < 0 && value % 2 != 0) {
-            product *= value;
-            found = true;
-        }
-    }
-
-    if (!found) {
-        std::cout << "Требуемых элементов нет.\n";
-    }
-    else {
-        std::cout << "Произведение нечётных отрицательных компонент: "
-            << product << "\n";
-    }
-}
-
-int LabWork::ReadSquareMatrixSize() {
-    return ReadInt("Введите размер матрицы n (1.." +
-        std::to_string(kMaxMatrixSize) + "): ",
-        1, kMaxMatrixSize);
-}
-
-void LabWork::PrintMatrix(const std::vector<std::vector<int>>& matrix) {
-    for (const auto& row : matrix) {
-        for (int value : row) {
-            std::cout << value << "\t";
-        }
-        std::cout << "\n";
-    }
-}
-
-void LabWork::SwapMinMaxInColumns(std::vector<std::vector<int>>& matrix) {
-    if (matrix.empty()) return;
-    const int n = static_cast<int>(matrix.size());
-    for (int col = 0; col < n; ++col) {
-        int min_row = 0;
-        int max_row = 0;
-        for (int row = 1; row < n; ++row) {
-            if (matrix[row][col] < matrix[min_row][col]) min_row = row;
-            if (matrix[row][col] > matrix[max_row][col]) max_row = row;
-        }
-        if (min_row != max_row) {
-            std::swap(matrix[min_row][col], matrix[max_row][col]);
-        }
-    }
-}
-
-void LabWork::Task2() {
-    std::cout << "\n--- Задание 2 ---\n";
-
-    if (!FillBinaryFileWithInts(kTask2File, kTask2Count, kTask2Min, kTask2Max)) {
-        return;
-    }
-    PrintBinaryFileOfInts(kTask2File);
-
-    const int n = ReadSquareMatrixSize();
-
-    std::vector<std::vector<int>> matrix(n, std::vector<int>(n, 0));
-
-    std::ifstream in(kTask2File, std::ios::binary);
-    if (!in) {
-        std::cout << "Ошибка: не удалось открыть файл: " << kTask2File << "\n";
-        return;
-    }
-
-    int value = 0;
-    const int total_cells = n * n;
-    int read_count = 0;
-    bool file_exhausted = false;
-    for (int i = 0; i < n && !file_exhausted; ++i) {
-        for (int j = 0; j < n; ++j) {
-            if (!in.read(reinterpret_cast<char*>(&value), sizeof(value))) {
-                file_exhausted = true;
-                break;
-            }
-            matrix[i][j] = value;
-            ++read_count;
-        }
-    }
-
-    if (read_count < total_cells) {
-        std::cout << "Элементов файла недостаточно: заполнено " << read_count
-            << " из " << total_cells << ", остальные — нули.\n";
-    }
-    else if (in.peek() != std::ifstream::traits_type::eof()) {
-        std::cout << "В файле больше элементов, чем n*n — лишние проигнорированы.\n";
-    }
-
-    std::cout << "\nМатрица до обмена:\n";
-    PrintMatrix(matrix);
-
-    SwapMinMaxInColumns(matrix);
-
-    std::cout << "\nМатрица после обмена:\n";
-    PrintMatrix(matrix);
 }
 
 namespace {
@@ -412,20 +306,73 @@ void LabWork::PrintLuggageFile(const std::string& file_name) {
     }
 }
 
-void LabWork::Task3() {
-    std::cout << "\n--- Задание 3 ---\n";
+std::optional<long long> LabWork::ComputeProductOfOddNegatives(
+    const std::string& file_name) {
+    std::ifstream in(file_name, std::ios::binary);
+    if (!in) return std::nullopt;
 
-    if (!FillLuggageFile(luggage::kTask3File, luggage::kPassengersCount)) {
-        return;
+    long long product = 1;
+    bool found = false;
+    int value = 0;
+    while (in.read(reinterpret_cast<char*>(&value), sizeof(value))) {
+        if (value < 0 && value % 2 != 0) {
+            product *= value;
+            found = true;
+        }
     }
-    PrintLuggageFile(luggage::kTask3File);
+    if (!found) return std::nullopt;
+    return product;
+}
 
-    std::ifstream in(luggage::kTask3File, std::ios::binary);
-    if (!in) {
-        std::cout << "Ошибка: не удалось открыть файл: "
-            << luggage::kTask3File << "\n";
-        return;
+std::optional<LabWork::MatrixLoadResult> LabWork::LoadMatrixFromFile(
+    const std::string& file_name, int n) {
+    std::ifstream in(file_name, std::ios::binary);
+    if (!in) return std::nullopt;
+
+    MatrixLoadResult result;
+    result.matrix.assign(n, std::vector<int>(n, 0));
+    result.read_count = 0;
+    result.has_leftover = false;
+
+    int value = 0;
+    bool file_exhausted = false;
+    for (int i = 0; i < n && !file_exhausted; ++i) {
+        for (int j = 0; j < n; ++j) {
+            if (!in.read(reinterpret_cast<char*>(&value), sizeof(value))) {
+                file_exhausted = true;
+                break;
+            }
+            result.matrix[i][j] = value;
+            ++result.read_count;
+        }
     }
+    if (result.read_count == n * n &&
+        in.peek() != std::ifstream::traits_type::eof()) {
+        result.has_leftover = true;
+    }
+    return result;
+}
+
+void LabWork::SwapMinMaxInColumns(std::vector<std::vector<int>>& matrix) {
+    if (matrix.empty()) return;
+    const int n = static_cast<int>(matrix.size());
+    for (int col = 0; col < n; ++col) {
+        int min_row = 0;
+        int max_row = 0;
+        for (int row = 1; row < n; ++row) {
+            if (matrix[row][col] < matrix[min_row][col]) min_row = row;
+            if (matrix[row][col] > matrix[max_row][col]) max_row = row;
+        }
+        if (min_row != max_row) {
+            std::swap(matrix[min_row][col], matrix[max_row][col]);
+        }
+    }
+}
+
+std::optional<LabWork::LuggageStats> LabWork::AnalyzeLuggage(
+    const std::string& file_name) {
+    std::ifstream in(file_name, std::ios::binary);
+    if (!in) return std::nullopt;
 
     int passengers_count = 0;
     long long total_items = 0;
@@ -439,28 +386,160 @@ void LabWork::Task3() {
             ++more_than_two;
         }
     }
+    if (passengers_count == 0) return std::nullopt;
 
-    if (passengers_count == 0) {
-        std::cout << "Файл не содержит пассажиров.\n";
-        return;
-    }
-
-    const double average =
-        static_cast<double>(total_items) / passengers_count;
-    std::cout << "Среднее число единиц багажа: " << average << "\n";
-    std::cout << "Пассажиров с более чем 2 единицами багажа: "
-        << more_than_two << "\n";
+    LuggageStats stats;
+    stats.passengers_count = passengers_count;
+    stats.more_than_two = more_than_two;
+    stats.average = static_cast<double>(total_items) / passengers_count;
 
     in.clear();
     in.seekg(0, std::ios::beg);
     int above_average = 0;
     while (in.read(reinterpret_cast<char*>(&passenger), sizeof(passenger))) {
-        if (passenger.items_count > average) {
+        if (passenger.items_count > stats.average) {
             ++above_average;
         }
     }
+    stats.above_average = above_average;
+    return stats;
+}
+
+std::optional<long long> LabWork::ComputeSumOfSquares(
+    const std::string& file_name) {
+    std::ifstream in(file_name);
+    if (!in) return std::nullopt;
+
+    long long sum_of_squares = 0;
+    int value = 0;
+    while (in >> value) {
+        sum_of_squares += static_cast<long long>(value) * value;
+    }
+    return sum_of_squares;
+}
+
+std::optional<long long> LabWork::ComputeProductOfElements(
+    const std::string& file_name) {
+    std::ifstream in(file_name);
+    if (!in) return std::nullopt;
+
+    long long product = 1;
+    bool found = false;
+    int value = 0;
+    while (in >> value) {
+        product *= value;
+        found = true;
+    }
+    if (!found) return std::nullopt;
+    return product;
+}
+
+int LabWork::CopyLinesOfLength(const std::string& source_file,
+    const std::string& result_file, int m) {
+    std::ifstream in(source_file);
+    if (!in) return -1;
+
+    int matched = 0;
+    {
+        std::ofstream out(result_file, std::ios::trunc);
+        if (!out) return -1;
+
+        std::string line;
+        while (std::getline(in, line)) {
+            if (static_cast<int>(line.size()) == m) {
+                out << line << "\n";
+                ++matched;
+            }
+        }
+    }
+    return matched;
+}
+
+void LabWork::Task1() {
+    std::cout << "\n--- Задание 1 ---\n";
+    if (!FillBinaryFileWithInts(kTask1File, kTask1Count, kTask1Min, kTask1Max)) {
+        return;
+    }
+    PrintBinaryFileOfInts(kTask1File);
+
+    auto product = ComputeProductOfOddNegatives(kTask1File);
+    if (!product) {
+        std::cout << "Требуемых элементов нет.\n";
+        return;
+    }
+    std::cout << "Произведение нечётных отрицательных компонент: "
+        << *product << "\n";
+}
+
+int LabWork::ReadSquareMatrixSize() {
+    return ReadInt("Введите размер матрицы n (1.." +
+        std::to_string(kMaxMatrixSize) + "): ",
+        1, kMaxMatrixSize);
+}
+
+void LabWork::PrintMatrix(const std::vector<std::vector<int>>& matrix) {
+    for (const auto& row : matrix) {
+        for (int value : row) {
+            std::cout << value << "\t";
+        }
+        std::cout << "\n";
+    }
+}
+
+void LabWork::Task2() {
+    std::cout << "\n--- Задание 2 ---\n";
+
+    if (!FillBinaryFileWithInts(kTask2File, kTask2Count, kTask2Min, kTask2Max)) {
+        return;
+    }
+    PrintBinaryFileOfInts(kTask2File);
+
+    const int n = ReadSquareMatrixSize();
+
+    auto load_result = LoadMatrixFromFile(kTask2File, n);
+    if (!load_result) {
+        std::cout << "Ошибка: не удалось открыть файл: " << kTask2File << "\n";
+        return;
+    }
+
+    const int total_cells = n * n;
+    if (load_result->read_count < total_cells) {
+        std::cout << "Элементов файла недостаточно: заполнено "
+            << load_result->read_count << " из " << total_cells
+            << ", остальные — нули.\n";
+    }
+    else if (load_result->has_leftover) {
+        std::cout << "В файле больше элементов, чем n*n — лишние проигнорированы.\n";
+    }
+
+    std::cout << "\nМатрица до обмена:\n";
+    PrintMatrix(load_result->matrix);
+
+    SwapMinMaxInColumns(load_result->matrix);
+
+    std::cout << "\nМатрица после обмена:\n";
+    PrintMatrix(load_result->matrix);
+}
+
+void LabWork::Task3() {
+    std::cout << "\n--- Задание 3 ---\n";
+
+    if (!FillLuggageFile(luggage::kTask3File, luggage::kPassengersCount)) {
+        return;
+    }
+    PrintLuggageFile(luggage::kTask3File);
+
+    auto stats = AnalyzeLuggage(luggage::kTask3File);
+    if (!stats) {
+        std::cout << "Файл не содержит пассажиров или не удалось его открыть.\n";
+        return;
+    }
+
+    std::cout << "Среднее число единиц багажа: " << stats->average << "\n";
+    std::cout << "Пассажиров с более чем 2 единицами багажа: "
+        << stats->more_than_two << "\n";
     std::cout << "Пассажиров с числом единиц багажа выше среднего: "
-        << above_average << "\n";
+        << stats->above_average << "\n";
 }
 
 void LabWork::Task4() {
@@ -471,19 +550,12 @@ void LabWork::Task4() {
     }
     PrintTextFileOfInts(kTask4File);
 
-    std::ifstream in(kTask4File);
-    if (!in) {
+    auto sum = ComputeSumOfSquares(kTask4File);
+    if (!sum) {
         std::cout << "Ошибка: не удалось открыть файл: " << kTask4File << "\n";
         return;
     }
-
-    long long sum_of_squares = 0;
-    int value = 0;
-    while (in >> value) {
-        sum_of_squares += static_cast<long long>(value) * value;
-    }
-
-    std::cout << "Сумма квадратов элементов: " << sum_of_squares << "\n";
+    std::cout << "Сумма квадратов элементов: " << *sum << "\n";
 }
 
 void LabWork::Task5() {
@@ -495,26 +567,12 @@ void LabWork::Task5() {
     }
     PrintTextFileOfInts(kTask5File);
 
-    std::ifstream in(kTask5File);
-    if (!in) {
-        std::cout << "Ошибка: не удалось открыть файл: " << kTask5File << "\n";
+    auto product = ComputeProductOfElements(kTask5File);
+    if (!product) {
+        std::cout << "Файл пуст или не удалось его открыть.\n";
         return;
     }
-
-    long long product = 1;
-    bool found = false;
-    int value = 0;
-    while (in >> value) {
-        product *= value;
-        found = true;
-    }
-
-    if (!found) {
-        std::cout << "Файл пуст.\n";
-        return;
-    }
-
-    std::cout << "Произведение элементов: " << product << "\n";
+    std::cout << "Произведение элементов: " << *product << "\n";
 }
 
 void LabWork::Task6() {
@@ -532,35 +590,15 @@ void LabWork::Task6() {
         std::to_string(kTask6MaxM) + "): ",
         kTask6MinM, kTask6MaxM);
 
-    std::ifstream in(kTask6SourceFile);
-    if (!in) {
-        std::cout << "Ошибка: не удалось открыть файл: "
-            << kTask6SourceFile << "\n";
+    const int matched = CopyLinesOfLength(kTask6SourceFile, kTask6ResultFile, m);
+    if (matched < 0) {
+        std::cout << "Ошибка: не удалось открыть файл.\n";
         return;
     }
-
-    int matched = 0;
-    {
-        std::ofstream out(kTask6ResultFile, std::ios::trunc);
-        if (!out) {
-            std::cout << "Ошибка: не удалось открыть файл для записи: "
-                << kTask6ResultFile << "\n";
-            return;
-        }
-        std::string line;
-        while (std::getline(in, line)) {
-            if (static_cast<int>(line.size()) == m) {
-                out << line << "\n";
-                ++matched;
-            }
-        }
-    }
-
     if (matched == 0) {
         std::cout << "Строк длины " << m << " нет.\n";
         return;
     }
-
     std::cout << "Найдено строк длины " << m << ": " << matched << "\n";
     std::cout << "Результирующий файл " << kTask6ResultFile << ":\n";
     PrintTextFileOfInts(kTask6ResultFile);
